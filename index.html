@@ -1,0 +1,2476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Zero2</title>
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" type="image/svg+xml" href="icons/logo.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #000;
+    color: #fff;
+    font-family: system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+  }
+  #app {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    position: relative;
+  }
+  .screen {
+    display: none;
+    flex-direction: column;
+    flex: 1;
+    padding: 24px 16px 80px;
+    overflow-y: auto;
+  }
+  .screen.active { display: flex; }
+  h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    margin-bottom: 20px;
+    color: #fff;
+  }
+
+  /* BOTTOM NAV */
+  #bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 480px;
+    background: #111;
+    border-top: 1px solid #222;
+    display: flex;
+    z-index: 100;
+  }
+  .nav-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 0 10px;
+    background: none;
+    border: none;
+    color: #666;
+    font-size: 11px;
+    cursor: pointer;
+    gap: 3px;
+    transition: color 0.15s;
+  }
+  .nav-btn .nav-icon {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #555;
+  }
+  .nav-btn .nav-icon svg {
+    width: 24px;
+    height: 24px;
+    display: block;
+  }
+  .nav-btn.active .nav-icon { color: #fff; }
+  .nav-btn.active { color: #0066ff; }
+
+  /* ROUTINE */
+  #rutin-list {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin-bottom: 16px;
+  }
+  .rutin-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 12px;
+    background: #111;
+    border-bottom: 1px solid #1e1e1e;
+  }
+  .rutin-item:first-child { border-radius: 8px 8px 0 0; }
+  .rutin-item:last-child { border-radius: 0 0 8px 8px; border-bottom: none; }
+  .rutin-item:only-child { border-radius: 8px; border-bottom: none; }
+  .rutin-cb {
+    width: 22px; height: 22px;
+    border: 2px solid #444;
+    border-radius: 5px;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .rutin-cb.checked { background: #0066ff; border-color: #0066ff; }
+  .rutin-cb.checked::after {
+    content: '✓';
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .rutin-text { flex: 1; font-size: 16px; color: #fff; transition: color 0.15s; }
+  .rutin-text.done { text-decoration: line-through; color: #444; }
+  .rutin-del {
+    background: none;
+    border: none;
+    color: #444;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 4px;
+    transition: color 0.15s;
+  }
+  .rutin-del:hover { color: #cc3333; }
+  #rutin-add { display: flex; gap: 8px; margin-top: auto; }
+  #rutin-input {
+    flex: 1;
+    background: #111;
+    border: 1px solid #333;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 15px;
+    padding: 12px 14px;
+    outline: none;
+  }
+  #rutin-input:focus { border-color: #0066ff; }
+  #rutin-add-btn {
+    background: #0066ff;
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 22px;
+    width: 46px;
+    cursor: pointer;
+    font-weight: 300;
+  }
+
+  /* WEEK — vertical list */
+  #week-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .week-item {
+    display: flex;
+    flex-direction: column;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #111;
+    border-left: 3px solid transparent;
+  }
+  .week-item.today { border-left-color: #0066ff; }
+  .week-card {
+    display: flex;
+    align-items: center;
+    padding: 16px 12px 16px 16px;
+    min-height: 72px;
+    gap: 10px;
+  }
+  .week-card-body {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    min-width: 0;
+  }
+  .week-card-body:hover .week-card-dayname { opacity: 0.8; }
+  .week-card-left { flex: 1; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .week-card-dayname {
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    transition: opacity 0.15s;
+  }
+  .week-item.today .week-card-dayname { color: #0066ff; }
+  .week-card-date {
+    font-size: 12px;
+    color: #666;
+  }
+  .week-card-count {
+    font-size: 13px;
+    font-weight: 600;
+    color: #555;
+    background: #1a1a1a;
+    border-radius: 20px;
+    padding: 4px 10px;
+    min-width: 28px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .week-item.today .week-card-count { color: #0066ff; background: #001a4d; }
+  .week-add-btn {
+    background: #0066ff;
+    border: none;
+    border-radius: 7px;
+    color: #fff;
+    font-size: 20px;
+    font-weight: 300;
+    width: 34px;
+    height: 34px;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    transition: background 0.15s;
+  }
+  .week-add-btn:hover { background: #0055dd; }
+  /* Accordion */
+  .week-accordion {
+    display: none;
+    flex-direction: column;
+    gap: 1px;
+    background: #0d0d0d;
+    border-top: 1px solid #1e1e1e;
+  }
+  .week-accordion.open { display: flex; }
+  .week-note-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 11px 14px;
+    background: #111;
+  }
+  .week-note-row + .week-note-row { border-top: 1px solid #1a1a1a; }
+  .week-note-text {
+    flex: 1;
+    font-size: 14px;
+    color: #ccc;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+  .week-note-del {
+    background: none;
+    border: none;
+    color: #444;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 0 4px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    transition: color 0.15s;
+  }
+  .week-note-del:hover { color: #cc3333; }
+  .week-accordion-empty {
+    padding: 12px 14px;
+    font-size: 13px;
+    color: #444;
+    font-style: italic;
+  }
+
+  /* BOTTOM SHEET */
+  #sheet-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  #sheet-overlay.open { display: flex; }
+  #sheet {
+    background: #111;
+    border-radius: 16px 16px 0 0;
+    width: 100%;
+    max-width: 480px;
+    padding: 20px 16px 32px;
+    max-height: 70vh;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  #sheet-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    text-align: center;
+  }
+  #sheet-input-row { display: flex; gap: 8px; }
+  #sheet-input {
+    flex: 1;
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 14px;
+    padding: 10px 12px;
+    outline: none;
+  }
+  #sheet-input:focus { border-color: #0066ff; }
+  #sheet-add-btn {
+    background: #0066ff;
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 16px;
+    cursor: pointer;
+  }
+  #sheet-close {
+    background: #1a1a1a;
+    border: none;
+    border-radius: 8px;
+    color: #888;
+    font-size: 14px;
+    padding: 10px;
+    cursor: pointer;
+    width: 100%;
+  }
+
+  /* YEAR — vertical scroll, one month per section */
+  #year-container {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    overflow-x: hidden;
+  }
+  .year-month-section {}
+  .year-month-header {
+    font-size: 13px;
+    font-weight: 700;
+    color: #888;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .year-dow-row {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+  .year-dow-label {
+    font-size: 10px;
+    color: #444;
+    font-weight: 600;
+    text-align: center;
+    padding: 2px 0;
+    letter-spacing: 0.5px;
+  }
+  .year-month-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+  .year-day {
+    aspect-ratio: 1;
+    border-radius: 5px;
+    background: #1a1a1a;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: opacity 0.15s;
+    min-width: 0;
+  }
+  .year-day:hover { opacity: 0.8; }
+  .year-day.today { border-color: #0066ff !important; }
+  .year-day.empty {
+    background: transparent;
+    cursor: default;
+    pointer-events: none;
+    border: none;
+  }
+
+  /* SCORE + NOTE MODAL */
+  #score-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    z-index: 300;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  #score-modal-overlay.open { display: flex; }
+  #score-modal {
+    background: #111;
+    border-radius: 16px;
+    padding: 24px 20px;
+    width: 100%;
+    max-width: 340px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    align-items: stretch;
+  }
+  #score-modal-date {
+    font-size: 13px;
+    color: #888;
+    text-align: center;
+  }
+  #score-modal-btns {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+  }
+  .score-btn {
+    flex: 1;
+    padding: 12px 0;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    border: 2px solid transparent;
+  }
+  .score-btn:hover { opacity: 0.85; }
+  .score-btn.active-score { border-color: #fff; }
+  #score-modal-note {
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 14px;
+    padding: 10px 12px;
+    outline: none;
+    resize: none;
+    min-height: 72px;
+    font-family: inherit;
+  }
+  #score-modal-note:focus { border-color: #0066ff; }
+  #score-modal-note::placeholder { color: #444; }
+  #score-modal-save {
+    background: #0066ff;
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 12px;
+    cursor: pointer;
+    width: 100%;
+  }
+  #score-modal-cancel {
+    background: #1a1a1a;
+    border: none;
+    border-radius: 8px;
+    color: #888;
+    font-size: 14px;
+    padding: 10px;
+    cursor: pointer;
+    width: 100%;
+  }
+
+  /* DAILY */
+  #daily-date {
+    font-size: 14px;
+    color: #666;
+    margin-bottom: 24px;
+    margin-top: -12px;
+  }
+  #daily-score-btns {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  #daily-note-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #555;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .daily-score-btn {
+    border: 2px solid transparent;
+    border-radius: 12px;
+    font-size: 28px;
+    font-weight: 700;
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: #fff;
+  }
+  .daily-score-btn.selected {
+    border-color: #0066ff;
+    background: #001a4d !important;
+  }
+  .daily-score-btn:hover:not(.selected) { filter: brightness(1.15); }
+  #daily-note-area {
+    background: #111;
+    border: 1px solid #333;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 15px;
+    padding: 14px;
+    outline: none;
+    resize: none;
+    min-height: 100px;
+    font-family: inherit;
+    margin-bottom: 12px;
+  }
+  #daily-note-area:focus { border-color: #0066ff; }
+  #daily-note-area::placeholder { color: #444; }
+  #daily-save-btn {
+    background: #0066ff;
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 14px;
+    cursor: pointer;
+    width: 100%;
+  }
+  .daily-circles-row {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 16px;
+    margin-top: 20px;
+    margin-bottom: 4px;
+  }
+  .daily-circle-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    max-width: 110px;
+  }
+  .daily-circle-btn {
+    border: none;
+    border-radius: 50%;
+    width: 100px;
+    height: 100px;
+    color: #fff;
+    font-size: 30px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.08s, filter 0.1s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .daily-circle-btn:active {
+    transform: scale(0.93);
+    filter: brightness(0.75);
+  }
+  .daily-circle-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: #aaa;
+    letter-spacing: 1px;
+    text-align: center;
+  }
+  .score-modal-counter {
+    font-size: 13px;
+    text-align: center;
+  }
+
+  /* BOX BREATHING OVERLAY */
+  #breath-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.95);
+    z-index: 500;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+  }
+  #breath-overlay.open { display: flex; }
+  #breath-phase {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: #fff;
+    text-transform: uppercase;
+    min-height: 24px;
+  }
+  #breath-circle-wrap {
+    position: relative;
+    width: 180px;
+    height: 180px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #breath-circle {
+    border-radius: 50%;
+    background: #aa0000;
+    position: absolute;
+    inset: 0;
+    transition: transform 4s ease-in-out;
+    transform: scale(0.5);
+  }
+  #breath-timer {
+    position: relative;
+    font-size: 40px;
+    font-weight: 700;
+    color: #fff;
+    z-index: 1;
+    line-height: 1;
+  }
+  #breath-rounds {
+    font-size: 13px;
+    color: #555;
+    letter-spacing: 1px;
+  }
+  #breath-skip {
+    background: none;
+    border: none;
+    color: #444;
+    font-size: 15px;
+    cursor: pointer;
+    padding: 8px 16px;
+    letter-spacing: 1px;
+  }
+  #breath-skip:hover { color: #888; }
+
+  /* NOTES */
+  #notes-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .notes-category {
+    background: #111;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .notes-cat-header {
+    display: flex;
+    align-items: center;
+    padding: 0;
+    user-select: none;
+    gap: 0;
+  }
+  .notes-cat-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    padding: 14px 10px 14px 16px;
+    cursor: pointer;
+    min-width: 0;
+  }
+  .notes-cat-toggle:hover { background: #1a1a1a; }
+  .notes-cat-chevron {
+    font-size: 11px;
+    color: #555;
+    flex-shrink: 0;
+    transition: transform 0.2s;
+    line-height: 1;
+  }
+  .notes-category.open .notes-cat-chevron { transform: rotate(90deg); }
+  .notes-cat-name {
+    flex: 1;
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .notes-cat-count {
+    font-size: 12px;
+    color: #555;
+    flex-shrink: 0;
+  }
+  .notes-cat-add {
+    background: none;
+    border: none;
+    color: #0066ff;
+    font-size: 22px;
+    font-weight: 300;
+    cursor: pointer;
+    padding: 14px 10px;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+  .notes-cat-add:hover { color: #3388ff; }
+  .notes-cat-del {
+    background: none;
+    border: none;
+    color: #444;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 14px 14px 14px 6px;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+  .notes-cat-del:hover { color: #cc3333; }
+  .notes-cat-body {
+    display: none;
+    flex-direction: column;
+    border-top: 1px solid #1e1e1e;
+  }
+  .notes-category.open .notes-cat-body { display: flex; }
+  .notes-entry {
+    display: flex;
+    align-items: center;
+    padding: 12px 14px;
+    border-bottom: 1px solid #1a1a1a;
+    cursor: pointer;
+    gap: 8px;
+  }
+  .notes-entry:last-child { border-bottom: none; }
+  .notes-entry:hover { background: #1a1a1a; }
+  .notes-entry-title {
+    flex: 1;
+    font-size: 14px;
+    color: #ddd;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .notes-entry-arrow {
+    font-size: 11px;
+    color: #444;
+    flex-shrink: 0;
+  }
+  #notes-new-cat-row {
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+  }
+  #notes-new-cat-input {
+    flex: 1;
+    background: #111;
+    border: 1px solid #333;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 15px;
+    padding: 12px 14px;
+    outline: none;
+    font-family: inherit;
+  }
+  #notes-new-cat-input:focus { border-color: #0066ff; }
+  #notes-new-cat-input::placeholder { color: #444; }
+  #notes-new-cat-btn {
+    background: #0066ff;
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 12px 14px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* NOTE ADD SHEET */
+  #note-sheet-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  #note-sheet-overlay.open { display: flex; }
+  #note-sheet {
+    background: #111;
+    border-radius: 16px 16px 0 0;
+    width: 100%;
+    max-width: 480px;
+    padding: 20px 16px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  #note-sheet-heading {
+    font-size: 14px;
+    font-weight: 700;
+    color: #888;
+    letter-spacing: 1px;
+    text-align: center;
+    margin-bottom: 2px;
+  }
+  #note-sheet-title {
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 11px 13px;
+    outline: none;
+    font-family: inherit;
+  }
+  #note-sheet-title:focus { border-color: #0066ff; }
+  #note-sheet-title::placeholder { color: #444; }
+  #note-sheet-text {
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 14px;
+    padding: 11px 13px;
+    outline: none;
+    resize: none;
+    min-height: 110px;
+    font-family: inherit;
+  }
+  #note-sheet-text:focus { border-color: #0066ff; }
+  #note-sheet-text::placeholder { color: #444; }
+  #note-sheet-save {
+    background: #0066ff;
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 13px;
+    cursor: pointer;
+  }
+  #note-sheet-cancel {
+    background: #1a1a1a;
+    border: none;
+    border-radius: 8px;
+    color: #888;
+    font-size: 14px;
+    padding: 11px;
+    cursor: pointer;
+  }
+
+  /* NOTE VIEW MODAL */
+  #note-view-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 300;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+  #note-view-overlay.open { display: flex; }
+  #note-view {
+    background: #111;
+    border-radius: 14px;
+    width: 100%;
+    max-width: 440px;
+    padding: 18px 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: 80vh;
+  }
+  #note-view-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  #note-view-title-area {
+    flex: 1;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.3;
+    min-width: 0;
+  }
+  #note-view-title-input {
+    width: 100%;
+    background: #1a1a1a;
+    border: 1px solid #0066ff;
+    border-radius: 6px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 6px 9px;
+    outline: none;
+    font-family: inherit;
+  }
+  #note-view-header-btns {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .nv-icon-btn {
+    background: none;
+    border: none;
+    color: #555;
+    cursor: pointer;
+    padding: 4px 5px;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.15s;
+    line-height: 1;
+  }
+  .nv-icon-btn:hover { color: #aaa; }
+  .nv-icon-btn.danger:hover { color: #cc3333; }
+  .nv-close-btn {
+    background: none;
+    border: none;
+    color: #444;
+    cursor: pointer;
+    font-size: 18px;
+    padding: 2px 5px;
+    border-radius: 5px;
+    line-height: 1;
+    margin-left: 2px;
+  }
+  .nv-close-btn:hover { color: #888; }
+  #note-view-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+    flex: 1;
+  }
+  #note-view-text {
+    font-size: 14px;
+    color: #ccc;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  #note-view-text-input {
+    width: 100%;
+    background: #1a1a1a;
+    border: 1px solid #0066ff;
+    border-radius: 6px;
+    color: #ccc;
+    font-size: 14px;
+    padding: 8px 9px;
+    outline: none;
+    resize: none;
+    min-height: 80px;
+    font-family: inherit;
+    line-height: 1.6;
+  }
+
+  /* NOTE TYPE SELECTOR */
+  #note-sheet-type-row {
+    display: flex;
+    gap: 8px;
+  }
+  .note-type-btn {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid #333;
+    border-radius: 8px;
+    background: #1a1a1a;
+    color: #666;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.15s;
+  }
+  .note-type-btn.selected {
+    background: #0066ff;
+    border-color: #0066ff;
+    color: #fff;
+  }
+
+  /* TASK ENTRY */
+  .task-circle {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid #555;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .task-circle.done {
+    background: #0066ff;
+    border-color: #0066ff;
+  }
+  .task-circle.done::after {
+    content: '✓';
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .notes-entry-title.done {
+    text-decoration: line-through;
+    color: #555;
+  }
+  .task-add-sub-btn {
+    background: none;
+    border: none;
+    color: #0066ff;
+    font-size: 20px;
+    font-weight: 300;
+    cursor: pointer;
+    padding: 2px 6px;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+  .task-add-sub-btn:hover { color: #3388ff; }
+
+  /* SUBNOTE BOTTOM SHEET */
+  #subnote-sheet-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 400;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  #subnote-sheet-overlay.open { display: flex; }
+  #subnote-sheet {
+    background: #111;
+    border-radius: 16px 16px 0 0;
+    width: 100%;
+    max-width: 480px;
+    padding: 20px 16px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  #subnote-sheet-heading {
+    font-size: 13px;
+    font-weight: 700;
+    color: #888;
+    letter-spacing: 1px;
+    text-align: center;
+  }
+  #subnote-sheet-text {
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 14px;
+    padding: 11px 13px;
+    outline: none;
+    resize: none;
+    min-height: 90px;
+    font-family: inherit;
+  }
+  #subnote-sheet-text:focus { border-color: #0066ff; }
+  #subnote-sheet-text::placeholder { color: #444; }
+  #subnote-sheet-save {
+    background: #0066ff;
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 13px;
+    cursor: pointer;
+  }
+  #subnote-sheet-cancel {
+    background: #1a1a1a;
+    border: none;
+    border-radius: 8px;
+    color: #888;
+    font-size: 14px;
+    padding: 11px;
+    cursor: pointer;
+  }
+
+  /* SUBNOTES IN VIEW MODAL */
+  #note-view-subnotes {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    border-top: 1px solid #222;
+    padding-top: 12px;
+  }
+  .subnote-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 7px 0;
+    border-bottom: 1px solid #1a1a1a;
+  }
+  .subnote-row:last-child { border-bottom: none; }
+  .subnote-text {
+    flex: 1;
+    font-size: 13px;
+    color: #aaa;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+  .subnote-del {
+    background: none;
+    border: none;
+    color: #444;
+    font-size: 15px;
+    cursor: pointer;
+    padding: 1px 4px;
+    flex-shrink: 0;
+  }
+  .subnote-del:hover { color: #cc3333; }
+  #note-view-add-sub {
+    background: #1a1a1a;
+    border: none;
+    border-radius: 8px;
+    color: #0066ff;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px;
+    cursor: pointer;
+    margin-top: 6px;
+  }
+
+  /* SETTINGS */
+  #reset-btn {
+    background: #cc3333;
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    padding: 18px;
+    cursor: pointer;
+    width: 100%;
+    margin-top: 12px;
+    transition: background 0.15s;
+  }
+  #reset-btn:hover { background: #aa1111; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ROUTINE -->
+  <div class="screen active" id="screen-rutin">
+    <h1>ROUTINE</h1>
+    <div id="rutin-list"></div>
+    <div id="rutin-add">
+      <input type="text" id="rutin-input" placeholder="Add new task…">
+      <button id="rutin-add-btn">+</button>
+    </div>
+  </div>
+
+  <!-- WEEK -->
+  <div class="screen" id="screen-hafta">
+    <h1>WEEK</h1>
+    <div id="week-list"></div>
+  </div>
+
+  <!-- YEAR -->
+  <div class="screen" id="screen-yil">
+    <h1>YEAR</h1>
+    <div id="year-container"></div>
+  </div>
+
+  <!-- DAILY -->
+  <div class="screen" id="screen-gunluk">
+    <h1>DAILY</h1>
+    <div id="daily-date"></div>
+    <div id="daily-score-btns"></div>
+    <div id="daily-note-label">Today's Note</div>
+    <textarea id="daily-note-area" rows="4" placeholder="Write anything…"></textarea>
+    <button id="daily-save-btn">Save Note</button>
+    <div class="daily-circles-row">
+      <div class="daily-circle-item">
+        <button id="daily-crisis-btn" class="daily-circle-btn" style="background:#aa0000"></button>
+        <span class="daily-circle-label">CRISIS</span>
+      </div>
+      <div class="daily-circle-item">
+        <button id="daily-desire-btn" class="daily-circle-btn" style="background:#003388"></button>
+        <span class="daily-circle-label">DESIRE</span>
+      </div>
+      <div class="daily-circle-item">
+        <button id="daily-depression-btn" class="daily-circle-btn" style="background:#333333"></button>
+        <span class="daily-circle-label">DEPRESSION</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTES -->
+  <div class="screen" id="screen-notes">
+    <h1>NOTES</h1>
+    <div id="notes-list"></div>
+    <div id="notes-new-cat-row">
+      <input type="text" id="notes-new-cat-input" placeholder="New category…">
+      <button id="notes-new-cat-btn">Add Category</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="screen" id="screen-ayarlar">
+    <h1>SETTINGS</h1>
+    <button id="reset-btn">Reset All Data</button>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav id="bottom-nav">
+    <button class="nav-btn active" data-screen="rutin">
+      <span class="nav-icon"><svg viewBox="0 0 24 24"><polyline points="4,12 9,17 20,7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></span>
+      <span>Routine</span>
+    </button>
+    <button class="nav-btn" data-screen="hafta">
+      <span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1" fill="currentColor"/><rect x="13" y="3" width="8" height="8" rx="1" fill="currentColor"/><rect x="3" y="13" width="8" height="8" rx="1" fill="currentColor"/><rect x="13" y="13" width="8" height="8" rx="1" fill="currentColor"/></svg></span>
+      <span>Week</span>
+    </button>
+    <button class="nav-btn" data-screen="yil">
+      <span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none"/></svg></span>
+      <span>Year</span>
+    </button>
+    <button class="nav-btn" data-screen="gunluk">
+      <span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="currentColor"/></svg></span>
+      <span>Daily</span>
+    </button>
+    <button class="nav-btn" data-screen="notes">
+      <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 20h4L18 10l-4-4L4 16v4z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M14 6l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+      <span>Notes</span>
+    </button>
+    <button class="nav-btn" data-screen="ayarlar">
+      <span class="nav-icon"><svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="4" y1="12" x2="20" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="4" y1="17" x2="20" y2="17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+      <span>Settings</span>
+    </button>
+  </nav>
+
+  <!-- NOTE ADD SHEET -->
+  <div id="note-sheet-overlay">
+    <div id="note-sheet">
+      <div id="note-sheet-heading">NEW NOTE</div>
+      <div id="note-sheet-type-row">
+        <button class="note-type-btn selected" id="note-type-note">NOTE</button>
+        <button class="note-type-btn" id="note-type-task">TASK</button>
+      </div>
+      <input type="text" id="note-sheet-title" placeholder="Title…">
+      <textarea id="note-sheet-text" rows="5" placeholder="Note…"></textarea>
+      <button id="note-sheet-save">Save</button>
+      <button id="note-sheet-cancel">Cancel</button>
+    </div>
+  </div>
+
+  <!-- SUBNOTE ADD SHEET -->
+  <div id="subnote-sheet-overlay">
+    <div id="subnote-sheet">
+      <div id="subnote-sheet-heading">ADD SUB-NOTE</div>
+      <textarea id="subnote-sheet-text" rows="4" placeholder="Sub-note…"></textarea>
+      <button id="subnote-sheet-save">Save</button>
+      <button id="subnote-sheet-cancel">Cancel</button>
+    </div>
+  </div>
+
+  <!-- NOTE VIEW MODAL -->
+  <div id="note-view-overlay">
+    <div id="note-view">
+      <div id="note-view-header">
+        <div id="note-view-title-area">
+          <span id="note-view-title"></span>
+          <input id="note-view-title-input" type="text" style="display:none">
+        </div>
+        <div id="note-view-header-btns">
+          <button class="nv-icon-btn" id="note-view-edit-btn" title="Edit">
+            <svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 20h4L18 10l-4-4L4 16v4z" stroke="currentColor" stroke-width="2" fill="none"/></svg>
+          </button>
+          <button class="nv-icon-btn danger" id="note-view-delete-btn" title="Delete">
+            <svg viewBox="0 0 24 24" width="16" height="16"><polyline points="3,6 5,6 21,6" stroke="currentColor" stroke-width="2" fill="none"/><path d="M19 6l-1 14H6L5 6" stroke="currentColor" stroke-width="2" fill="none"/><path d="M10 11v6M14 11v6" stroke="currentColor" stroke-width="2"/></svg>
+          </button>
+          <button class="nv-close-btn" id="note-view-close-btn" title="Close">×</button>
+        </div>
+      </div>
+      <div id="note-view-body">
+        <div id="note-view-text"></div>
+        <textarea id="note-view-text-input" style="display:none"></textarea>
+        <div id="note-view-subnotes"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WEEK BOTTOM SHEET (add note only) -->
+  <div id="sheet-overlay">
+    <div id="sheet">
+      <div id="sheet-title"></div>
+      <div id="sheet-input-row">
+        <input type="text" id="sheet-input" placeholder="Add a note…">
+        <button id="sheet-add-btn">Add</button>
+      </div>
+      <button id="sheet-close">Cancel</button>
+    </div>
+  </div>
+
+  <!-- BOX BREATHING OVERLAY -->
+  <div id="breath-overlay">
+    <div id="breath-phase"></div>
+    <div id="breath-circle-wrap">
+      <div id="breath-circle"></div>
+      <div id="breath-timer"></div>
+    </div>
+    <div id="breath-rounds"></div>
+    <button id="breath-skip">Skip</button>
+  </div>
+
+  <!-- YEAR SCORE + NOTE MODAL -->
+  <div id="score-modal-overlay">
+    <div id="score-modal">
+      <div id="score-modal-date"></div>
+      <div id="score-modal-btns"></div>
+      <textarea id="score-modal-note" placeholder="Note for this day…"></textarea>
+      <div id="score-modal-crisis" class="score-modal-counter" style="color:#cc4444"></div>
+      <div id="score-modal-desire" class="score-modal-counter" style="color:#4466cc"></div>
+      <div id="score-modal-depression" class="score-modal-counter" style="color:#888"></div>
+      <button id="score-modal-save">Save</button>
+      <button id="score-modal-cancel">Cancel</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── UTILITIES ───────────────────────────────────────────────────────────────
+
+function todayKey() { return fmtDate(new Date()); }
+
+function fmtDate(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${dd}`;
+}
+
+function parseDate(s) {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+// Strip HTML tags, trim, enforce max length
+function sanitize(text, maxLen) {
+  if (typeof text !== 'string') text = String(text ?? '');
+  return text.replace(/<[^>]*>/g, '').trim().slice(0, maxLen);
+}
+
+// localStorage read with type validation — silently resets corrupt keys
+function ls(key, fallback) {
+  try {
+    const v = localStorage.getItem(key);
+    if (v === null) return fallback;
+    const parsed = JSON.parse(v);
+    if (Array.isArray(fallback) && !Array.isArray(parsed)) {
+      try { localStorage.removeItem(key); } catch {}
+      return fallback;
+    }
+    if (fallback !== null && typeof fallback === 'object' && !Array.isArray(fallback)) {
+      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+        try { localStorage.removeItem(key); } catch {}
+        return fallback;
+      }
+    }
+    if (typeof fallback === 'boolean' && typeof parsed !== 'boolean') {
+      try { localStorage.removeItem(key); } catch {}
+      return fallback;
+    }
+    if (typeof fallback === 'number' && typeof parsed !== 'number') {
+      try { localStorage.removeItem(key); } catch {}
+      return fallback;
+    }
+    return parsed;
+  } catch {
+    try { localStorage.removeItem(key); } catch {}
+    return fallback;
+  }
+}
+
+function lsSet(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+}
+
+// Attach a click handler that disables the button for 800ms to prevent double-tap
+function guardBtn(btn, fn) {
+  btn.addEventListener('click', () => {
+    if (btn.disabled) return;
+    btn.disabled = true;
+    try { fn(); } finally {
+      setTimeout(() => { btn.disabled = false; }, 800);
+    }
+  });
+}
+
+const SCORE_COLORS = {
+  0: '#1a1a1a',
+  1: '#4a0000',
+  2: '#7a0000',
+  3: '#aa1111',
+  4: '#cc3333',
+  5: '#ee6666'
+};
+
+const SCORE_BG_COLORS = ['#4a0000', '#7a0000', '#aa1111', '#cc3333', '#ee6666'];
+
+// ─── NAVIGATION ──────────────────────────────────────────────────────────────
+
+let currentScreen = 'rutin';
+
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => switchScreen(btn.dataset.screen));
+});
+
+function switchScreen(name) {
+  currentScreen = name;
+  document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.screen === name);
+  });
+  if (name === 'hafta') renderWeek();
+  if (name === 'yil') renderYear();
+  if (name === 'gunluk') renderDaily();
+  if (name === 'notes') renderNotes();
+}
+
+// ─── ROUTINE ─────────────────────────────────────────────────────────────────
+
+function getItems() { return ls('routine_items', []); }
+function setItems(v) { lsSet('routine_items', v); }
+function getChecks() { return ls('checks_' + todayKey(), {}); }
+function setChecks(v) { lsSet('checks_' + todayKey(), v); }
+
+function renderRutin() {
+  const list = document.getElementById('rutin-list');
+  try {
+    const items  = getItems();
+    const checks = getChecks();
+    list.innerHTML = '';
+    items.forEach((item, i) => {
+      const div = document.createElement('div');
+      div.className = 'rutin-item';
+
+      const cb = document.createElement('div');
+      cb.className = 'rutin-cb' + (checks[i] ? ' checked' : '');
+      cb.addEventListener('click', () => toggleCheck(i));
+
+      const txt = document.createElement('span');
+      txt.className = 'rutin-text' + (checks[i] ? ' done' : '');
+      txt.textContent = typeof item === 'string' ? item : String(item);
+
+      const del = document.createElement('button');
+      del.className = 'rutin-del';
+      del.textContent = '×';
+      del.addEventListener('click', () => deleteItem(i));
+
+      div.appendChild(cb); div.appendChild(txt); div.appendChild(del);
+      list.appendChild(div);
+    });
+  } catch {
+    list.innerHTML = '';
+    const msg = document.createElement('div');
+    msg.style.cssText = 'color:#555;font-size:13px;padding:24px;text-align:center;';
+    msg.textContent = 'Could not load routine.';
+    list.appendChild(msg);
+  }
+}
+
+function toggleCheck(i) {
+  const checks = getChecks();
+  checks[i] = !checks[i];
+  setChecks(checks);
+  renderRutin();
+}
+
+function deleteItem(i) {
+  if (!confirm('Remove this routine item?')) return;
+  const items = getItems();
+  items.splice(i, 1);
+  setItems(items);
+  const checks = getChecks();
+  const newChecks = {};
+  Object.keys(checks).forEach(k => {
+    const ki = parseInt(k);
+    if (ki < i) newChecks[ki] = checks[k];
+    else if (ki > i) newChecks[ki - 1] = checks[k];
+  });
+  setChecks(newChecks);
+  renderRutin();
+}
+
+function addItem(text) {
+  text = sanitize(text, 200);
+  if (!text) return;
+  const items = getItems();
+  items.push(text);
+  setItems(items);
+  renderRutin();
+}
+
+guardBtn(document.getElementById('rutin-add-btn'), () => {
+  const inp = document.getElementById('rutin-input');
+  addItem(inp.value);
+  inp.value = '';
+  inp.focus();
+});
+
+document.getElementById('rutin-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { addItem(e.target.value); e.target.value = ''; }
+});
+
+// ─── WEEK — accordion + bottom sheet for add ─────────────────────────────────
+
+const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+function getWeekDates() {
+  const today = new Date();
+  const dow = today.getDay();
+  const monday = new Date(today);
+  monday.setDate(today.getDate() - ((dow + 6) % 7));
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    days.push(d);
+  }
+  return days;
+}
+
+let expandedKey = null;
+let sheetDateKey = null;
+
+function renderWeek() {
+  const list = document.getElementById('week-list');
+  try {
+    list.innerHTML = '';
+    const days = getWeekDates();
+    const tk = todayKey();
+
+    days.forEach((d, i) => {
+      const key = fmtDate(d);
+      const notes = ls('week_' + key, []);
+      const isExpanded = expandedKey === key;
+
+      const item = document.createElement('div');
+      item.className = 'week-item' + (key === tk ? ' today' : '');
+      item.dataset.key = key;
+
+      const card = document.createElement('div');
+      card.className = 'week-card';
+
+      const body = document.createElement('div');
+      body.className = 'week-card-body';
+
+      const left = document.createElement('div');
+      left.className = 'week-card-left';
+
+      const dayName = document.createElement('div');
+      dayName.className = 'week-card-dayname';
+      dayName.textContent = DAY_NAMES[i];
+
+      const dateStr = document.createElement('div');
+      dateStr.className = 'week-card-date';
+      dateStr.textContent = d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+
+      left.appendChild(dayName);
+      left.appendChild(dateStr);
+
+      const count = document.createElement('div');
+      count.className = 'week-card-count';
+      count.textContent = notes.length > 0 ? notes.length : '—';
+
+      body.appendChild(left);
+      body.appendChild(count);
+      body.addEventListener('click', () => toggleAccordion(key));
+
+      const addBtn = document.createElement('button');
+      addBtn.className = 'week-add-btn';
+      addBtn.textContent = '+';
+      addBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        openAddSheet(key, d, i);
+      });
+
+      card.appendChild(body);
+      card.appendChild(addBtn);
+
+      const accordion = document.createElement('div');
+      accordion.className = 'week-accordion' + (isExpanded ? ' open' : '');
+      accordion.id = 'accordion-' + key;
+
+      if (notes.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'week-accordion-empty';
+        empty.textContent = 'No notes yet. Tap + to add one.';
+        accordion.appendChild(empty);
+      } else {
+        notes.forEach((note, ni) => {
+          const row = document.createElement('div');
+          row.className = 'week-note-row';
+          const txt = document.createElement('span');
+          txt.className = 'week-note-text';
+          txt.textContent = typeof note === 'string' ? note : String(note);
+          const del = document.createElement('button');
+          del.className = 'week-note-del';
+          del.textContent = '×';
+          del.addEventListener('click', e => {
+            e.stopPropagation();
+            deleteWeekNote(key, ni);
+          });
+          row.appendChild(txt);
+          row.appendChild(del);
+          accordion.appendChild(row);
+        });
+      }
+
+      item.appendChild(card);
+      item.appendChild(accordion);
+      list.appendChild(item);
+    });
+  } catch {
+    list.innerHTML = '';
+    const msg = document.createElement('div');
+    msg.style.cssText = 'color:#555;font-size:13px;padding:24px;text-align:center;';
+    msg.textContent = 'Could not load week.';
+    list.appendChild(msg);
+  }
+}
+
+function toggleAccordion(key) {
+  if (expandedKey === key) {
+    const el = document.getElementById('accordion-' + key);
+    if (el) el.classList.remove('open');
+    expandedKey = null;
+  } else {
+    if (expandedKey) {
+      const prev = document.getElementById('accordion-' + expandedKey);
+      if (prev) prev.classList.remove('open');
+    }
+    expandedKey = key;
+    const el = document.getElementById('accordion-' + key);
+    if (el) el.classList.add('open');
+  }
+}
+
+function deleteWeekNote(key, index) {
+  if (!confirm('Remove this note?')) return;
+  const notes = ls('week_' + key, []);
+  notes.splice(index, 1);
+  lsSet('week_' + key, notes);
+  renderWeek();
+  if (expandedKey === key) {
+    const el = document.getElementById('accordion-' + key);
+    if (el) el.classList.add('open');
+  }
+}
+
+function openAddSheet(key, d, dayIndex) {
+  sheetDateKey = key;
+  document.getElementById('sheet-title').textContent =
+    `${DAY_NAMES[dayIndex]} — Add Note`;
+  document.getElementById('sheet-input').value = '';
+  document.getElementById('sheet-overlay').classList.add('open');
+  setTimeout(() => document.getElementById('sheet-input').focus(), 50);
+}
+
+function addSheetNote() {
+  const inp = document.getElementById('sheet-input');
+  const text = sanitize(inp.value, 500);
+  if (!text) return;
+  const notes = ls('week_' + sheetDateKey, []);
+  notes.push(text);
+  lsSet('week_' + sheetDateKey, notes);
+  inp.value = '';
+  closeSheet();
+  expandedKey = sheetDateKey;
+  renderWeek();
+  const el = document.getElementById('accordion-' + expandedKey);
+  if (el) el.classList.add('open');
+}
+
+function closeSheet() {
+  document.getElementById('sheet-overlay').classList.remove('open');
+  sheetDateKey = null;
+}
+
+guardBtn(document.getElementById('sheet-add-btn'), addSheetNote);
+document.getElementById('sheet-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addSheetNote();
+});
+document.getElementById('sheet-close').addEventListener('click', closeSheet);
+document.getElementById('sheet-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('sheet-overlay')) closeSheet();
+});
+
+// ─── YEAR — vertical, one section per month ───────────────────────────────────
+
+const YEAR_START = new Date(2026, 3, 3); // April 3, 2026
+
+function renderYear() {
+  const container = document.getElementById('year-container');
+  try {
+    container.innerHTML = '';
+
+    const scores = ls('year_scores', {});
+    const tk = todayKey();
+
+    const endDate = new Date(YEAR_START);
+    endDate.setFullYear(endDate.getFullYear() + 1);
+
+    let cur = new Date(YEAR_START.getFullYear(), YEAR_START.getMonth(), 1);
+    let todayEl = null;
+
+    while (cur < endDate) {
+      const year = cur.getFullYear();
+      const month = cur.getMonth();
+      const lastDay = new Date(year, month + 1, 0).getDate();
+
+      const section = document.createElement('div');
+      section.className = 'year-month-section';
+
+      const header = document.createElement('div');
+      header.className = 'year-month-header';
+      header.textContent = cur.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+      const dowRow = document.createElement('div');
+      dowRow.className = 'year-dow-row';
+      ['M','T','W','T','F','S','S'].forEach(d => {
+        const lbl = document.createElement('div');
+        lbl.className = 'year-dow-label';
+        lbl.textContent = d;
+        dowRow.appendChild(lbl);
+      });
+
+      const grid = document.createElement('div');
+      grid.className = 'year-month-grid';
+
+      const firstDow = new Date(year, month, 1).getDay();
+      const offset = (firstDow + 6) % 7;
+
+      for (let p = 0; p < offset; p++) {
+        const empty = document.createElement('div');
+        empty.className = 'year-day empty';
+        grid.appendChild(empty);
+      }
+
+      for (let day = 1; day <= lastDay; day++) {
+        const d = new Date(year, month, day);
+        if (d < YEAR_START) {
+          const ph = document.createElement('div');
+          ph.className = 'year-day empty';
+          grid.appendChild(ph);
+          continue;
+        }
+        if (d >= endDate) break;
+
+        const key = fmtDate(d);
+        const score = typeof scores[key] === 'number' ? scores[key] : 0;
+        const cell = document.createElement('div');
+        cell.className = 'year-day';
+        cell.style.background = SCORE_COLORS[score] || SCORE_COLORS[0];
+        if (key === tk) {
+          cell.classList.add('today');
+          todayEl = cell;
+        }
+        cell.addEventListener('click', () => openScoreModal(key));
+        grid.appendChild(cell);
+      }
+
+      section.appendChild(header);
+      section.appendChild(dowRow);
+      section.appendChild(grid);
+      container.appendChild(section);
+
+      cur.setMonth(cur.getMonth() + 1);
+    }
+
+    if (todayEl) {
+      setTimeout(() => todayEl.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+    }
+  } catch {
+    container.innerHTML = '';
+    const msg = document.createElement('div');
+    msg.style.cssText = 'color:#555;font-size:13px;padding:24px;text-align:center;';
+    msg.textContent = 'Could not load year view.';
+    container.appendChild(msg);
+  }
+}
+
+// ─── SCORE + NOTE MODAL ───────────────────────────────────────────────────────
+
+let modalDateKey = null;
+let modalPendingScore = 0;
+
+function openScoreModal(key) {
+  modalDateKey = key;
+  modalPendingScore = ls('year_scores', {})[key] || 0;
+
+  const d = parseDate(key);
+  document.getElementById('score-modal-date').textContent =
+    d.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+  // Note
+  const notes = ls('year_notes', {});
+  document.getElementById('score-modal-note').value = notes[key] || '';
+
+  // Counter counts
+  document.getElementById('score-modal-crisis').textContent    = 'Crisis: '     + ls('crisis_'     + key, 0);
+  document.getElementById('score-modal-desire').textContent    = 'Desire: '     + ls('desire_'     + key, 0);
+  document.getElementById('score-modal-depression').textContent = 'Depression: ' + ls('depression_' + key, 0);
+
+  // Score buttons
+  const btnsEl = document.getElementById('score-modal-btns');
+  btnsEl.innerHTML = '';
+  [1, 2, 3, 4, 5].forEach((s, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'score-btn' + (modalPendingScore === s ? ' active-score' : '');
+    btn.textContent = s;
+    btn.style.background = SCORE_BG_COLORS[i];
+    btn.style.color = '#fff';
+    btn.addEventListener('click', () => {
+      modalPendingScore = s;
+      btnsEl.querySelectorAll('.score-btn').forEach((b, bi) => {
+        b.classList.toggle('active-score', bi + 1 === s);
+      });
+    });
+    btnsEl.appendChild(btn);
+  });
+
+  document.getElementById('score-modal-overlay').classList.add('open');
+}
+
+function closeScoreModal() {
+  document.getElementById('score-modal-overlay').classList.remove('open');
+  modalDateKey = null;
+  modalPendingScore = 0;
+}
+
+function saveScoreModal() {
+  if (!modalDateKey) return;
+  const key = modalDateKey;
+
+  if (modalPendingScore > 0) {
+    const scores = ls('year_scores', {});
+    scores[key] = modalPendingScore;
+    lsSet('year_scores', scores);
+  }
+
+  const noteText = sanitize(document.getElementById('score-modal-note').value, 2000);
+  const notes = ls('year_notes', {});
+  if (noteText) notes[key] = noteText;
+  else delete notes[key];
+  lsSet('year_notes', notes);
+
+  closeScoreModal();
+  renderYear();
+  if (key === todayKey() && currentScreen === 'gunluk') renderDaily();
+}
+
+guardBtn(document.getElementById('score-modal-save'), saveScoreModal);
+document.getElementById('score-modal-cancel').addEventListener('click', closeScoreModal);
+document.getElementById('score-modal-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('score-modal-overlay')) closeScoreModal();
+});
+
+// ─── DAILY ────────────────────────────────────────────────────────────────────
+
+function renderDaily() {
+  const container = document.getElementById('daily-score-btns');
+  try {
+    const today = new Date();
+    document.getElementById('daily-date').textContent =
+      today.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+    const scores = ls('year_scores', {});
+    const notes  = ls('year_notes', {});
+    const tk = todayKey();
+    const current = typeof scores[tk] === 'number' ? scores[tk] : 0;
+
+    container.innerHTML = '';
+    [1, 2, 3, 4, 5].forEach((s, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'daily-score-btn' + (current === s ? ' selected' : '');
+      btn.textContent = s;
+      btn.style.background = current === s ? '#001a4d' : SCORE_BG_COLORS[i];
+      btn.addEventListener('click', () => {
+        const scrs = ls('year_scores', {});
+        scrs[tk] = s;
+        lsSet('year_scores', scrs);
+        renderDaily();
+      });
+      container.appendChild(btn);
+    });
+
+    document.getElementById('daily-note-area').value =
+      typeof notes[tk] === 'string' ? notes[tk] : '';
+
+    const crisisCount     = ls('crisis_'     + tk, 0);
+    const desireCount     = ls('desire_'     + tk, 0);
+    const depressionCount = ls('depression_' + tk, 0);
+    document.getElementById('daily-crisis-btn').textContent     = crisisCount     > 0 ? String(crisisCount)     : '';
+    document.getElementById('daily-desire-btn').textContent     = desireCount     > 0 ? String(desireCount)     : '';
+    document.getElementById('daily-depression-btn').textContent = depressionCount > 0 ? String(depressionCount) : '';
+  } catch {
+    container.innerHTML = '';
+    const msg = document.createElement('div');
+    msg.style.cssText = 'color:#555;font-size:13px;padding:24px;text-align:center;';
+    msg.textContent = 'Could not load daily view.';
+    container.appendChild(msg);
+  }
+}
+
+document.getElementById('daily-crisis-btn').addEventListener('click', () => {
+  if (breathActive) return;
+  const tk = todayKey();
+  const count = ls('crisis_' + tk, 0) + 1;
+  lsSet('crisis_' + tk, count);
+  document.getElementById('daily-crisis-btn').textContent = String(count);
+  startBreathing([
+    { label: 'INHALE', scale: 1,   secs: 4 },
+    { label: 'HOLD',   scale: 1,   secs: 4 },
+    { label: 'EXHALE', scale: 0.5, secs: 4 },
+    { label: 'HOLD',   scale: 0.5, secs: 4 },
+  ], 4, '#aa0000');
+});
+
+document.getElementById('daily-desire-btn').addEventListener('click', () => {
+  if (breathActive) return;
+  const tk = todayKey();
+  const count = ls('desire_' + tk, 0) + 1;
+  lsSet('desire_' + tk, count);
+  document.getElementById('daily-desire-btn').textContent = String(count);
+  startBreathing([
+    { label: 'INHALE', scale: 1,   secs: 4 },
+    { label: 'HOLD',   scale: 1,   secs: 7 },
+    { label: 'EXHALE', scale: 0.5, secs: 8 },
+  ], 1, '#003388');
+});
+
+document.getElementById('daily-depression-btn').addEventListener('click', () => {
+  if (breathActive) return;
+  const tk = todayKey();
+  const count = ls('depression_' + tk, 0) + 1;
+  lsSet('depression_' + tk, count);
+  document.getElementById('daily-depression-btn').textContent = String(count);
+  startBreathing([
+    { label: 'INHALE — LEFT',  scale: 1,   secs: 4 },
+    { label: 'HOLD',           scale: 1,   secs: 4 },
+    { label: 'EXHALE — RIGHT', scale: 0.5, secs: 4 },
+    { label: 'INHALE — RIGHT', scale: 1,   secs: 4 },
+    { label: 'HOLD',           scale: 1,   secs: 4 },
+    { label: 'EXHALE — LEFT',  scale: 0.5, secs: 4 },
+  ], 4, '#333333');
+});
+
+// ─── BREATHING ENGINE ────────────────────────────────────────────────────────
+
+let breathInterval = null;
+let breathActive   = false;
+
+function setCircleBtnsDisabled(disabled) {
+  document.getElementById('daily-crisis-btn').disabled     = disabled;
+  document.getElementById('daily-desire-btn').disabled     = disabled;
+  document.getElementById('daily-depression-btn').disabled = disabled;
+}
+
+function startBreathing(phases, totalRounds, color) {
+  if (breathActive) return;
+  clearInterval(breathInterval);
+  breathActive = true;
+  setCircleBtnsDisabled(true);
+
+  const overlay  = document.getElementById('breath-overlay');
+  const phaseEl  = document.getElementById('breath-phase');
+  const timerEl  = document.getElementById('breath-timer');
+  const circleEl = document.getElementById('breath-circle');
+  const roundsEl = document.getElementById('breath-rounds');
+
+  let round = 0;
+  let phase = 0;
+  let tick  = phases[0].secs;
+
+  function applyPhase() {
+    const p = phases[phase];
+    phaseEl.textContent = p.label;
+    circleEl.style.transform = `scale(${p.scale})`;
+    roundsEl.textContent = totalRounds > 1 ? `Round ${round + 1} of ${totalRounds}` : '';
+  }
+
+  function update() {
+    timerEl.textContent = tick;
+    tick--;
+    if (tick < 0) {
+      phase++;
+      if (phase >= phases.length) {
+        phase = 0;
+        round++;
+        if (round >= totalRounds) {
+          stopBreathing();
+          return;
+        }
+      }
+      tick = phases[phase].secs;
+      applyPhase();
+    }
+  }
+
+  circleEl.style.background = color;
+  overlay.classList.add('open');
+  applyPhase();
+  timerEl.textContent = phases[0].secs;
+  breathInterval = setInterval(update, 1000);
+}
+
+function stopBreathing() {
+  clearInterval(breathInterval);
+  breathInterval = null;
+  breathActive   = false;
+  setCircleBtnsDisabled(false);
+  document.getElementById('breath-overlay').classList.remove('open');
+  document.getElementById('breath-circle').style.transform = 'scale(0.5)';
+}
+
+document.getElementById('breath-skip').addEventListener('click', stopBreathing);
+
+guardBtn(document.getElementById('daily-save-btn'), () => {
+  const tk = todayKey();
+  const notes = ls('year_notes', {});
+  const text = sanitize(document.getElementById('daily-note-area').value, 2000);
+  if (text) notes[tk] = text;
+  else delete notes[tk];
+  lsSet('year_notes', notes);
+  const btn = document.getElementById('daily-save-btn');
+  btn.textContent = 'Saved ✓';
+  setTimeout(() => { btn.textContent = 'Save Note'; btn.disabled = false; }, 1200);
+});
+
+// ─── NOTES ───────────────────────────────────────────────────────────────────
+
+function getCategories()     { return ls('notes_categories', []); }
+function setCategories(v)    { lsSet('notes_categories', v); }
+function getCatNotes(id)     { return ls('notes_cat_' + id, []); }
+function setCatNotes(id, v)  { lsSet('notes_cat_' + id, v); }
+function getSubNotes(nid)    { return ls('subnotes_' + nid, []); }
+function setSubNotes(nid, v) { lsSet('subnotes_' + nid, v); }
+function getTaskDone(nid)    { return ls('task_done_' + nid, false); }
+function setTaskDone(nid, v) { lsSet('task_done_' + nid, v); }
+function uid() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+let openCatId = null;
+
+function renderNotes() {
+  const list = document.getElementById('notes-list');
+  try {
+    list.innerHTML = '';
+    const cats = getCategories();
+
+    cats.forEach(cat => {
+      if (!cat || typeof cat.id !== 'string' || typeof cat.name !== 'string') return;
+      const isOpen   = openCatId === cat.id;
+      const catNotes = getCatNotes(cat.id);
+
+      const wrap = document.createElement('div');
+      wrap.className = 'notes-category' + (isOpen ? ' open' : '');
+
+      const header = document.createElement('div');
+      header.className = 'notes-cat-header';
+
+      const toggle = document.createElement('div');
+      toggle.className = 'notes-cat-toggle';
+      toggle.addEventListener('click', () => {
+        openCatId = isOpen ? null : cat.id;
+        renderNotes();
+      });
+      const chevron = document.createElement('span');
+      chevron.className = 'notes-cat-chevron';
+      chevron.textContent = '▶';
+      const nameEl = document.createElement('span');
+      nameEl.className = 'notes-cat-name';
+      nameEl.textContent = cat.name;
+      const countEl = document.createElement('span');
+      countEl.className = 'notes-cat-count';
+      countEl.textContent = catNotes.length > 0 ? catNotes.length : '';
+      toggle.appendChild(chevron); toggle.appendChild(nameEl); toggle.appendChild(countEl);
+
+      const addBtn = document.createElement('button');
+      addBtn.className = 'notes-cat-add';
+      addBtn.textContent = '+';
+      addBtn.addEventListener('click', e => { e.stopPropagation(); openNoteSheet(cat.id, cat.name); });
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'notes-cat-del';
+      delBtn.textContent = '×';
+      delBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        if (confirm(`Delete category "${cat.name}" and all its notes?`)) {
+          setCategories(getCategories().filter(c => c.id !== cat.id));
+          try { localStorage.removeItem('notes_cat_' + cat.id); } catch {}
+          if (openCatId === cat.id) openCatId = null;
+          renderNotes();
+        }
+      });
+
+      header.appendChild(toggle); header.appendChild(addBtn); header.appendChild(delBtn);
+
+      const body = document.createElement('div');
+      body.className = 'notes-cat-body';
+
+      catNotes.forEach((note, ni) => {
+        if (!note || typeof note.id !== 'string') return;
+        const entry = document.createElement('div');
+        entry.className = 'notes-entry';
+        entry.style.cursor = 'default';
+
+        if (note.type === 'task') {
+          const done = getTaskDone(note.id);
+
+          const circle = document.createElement('div');
+          circle.className = 'task-circle' + (done ? ' done' : '');
+          circle.addEventListener('click', e => {
+            e.stopPropagation();
+            setTaskDone(note.id, !done);
+            renderNotes();
+          });
+
+          const titleEl = document.createElement('span');
+          titleEl.className = 'notes-entry-title' + (done ? ' done' : '');
+          titleEl.textContent = typeof note.title === 'string' ? note.title : '(untitled)';
+          titleEl.style.cursor = 'pointer';
+          titleEl.style.flex = '1';
+          titleEl.addEventListener('click', e => { e.stopPropagation(); openNoteView(note, cat.id, ni); });
+
+          const subBtn = document.createElement('button');
+          subBtn.className = 'task-add-sub-btn';
+          subBtn.textContent = '+';
+          subBtn.addEventListener('click', e => { e.stopPropagation(); openSubnoteSheet(note.id); });
+
+          entry.appendChild(circle);
+          entry.appendChild(titleEl);
+          entry.appendChild(subBtn);
+        } else {
+          const titleEl = document.createElement('span');
+          titleEl.className = 'notes-entry-title';
+          titleEl.textContent = typeof note.title === 'string' ? note.title : '(untitled)';
+          const arrow = document.createElement('span');
+          arrow.className = 'notes-entry-arrow';
+          arrow.textContent = '›';
+          entry.appendChild(titleEl); entry.appendChild(arrow);
+          entry.style.cursor = 'pointer';
+          entry.addEventListener('click', () => openNoteView(note, cat.id, ni));
+        }
+
+        body.appendChild(entry);
+      });
+
+      wrap.appendChild(header); wrap.appendChild(body);
+      list.appendChild(wrap);
+    });
+  } catch {
+    list.innerHTML = '';
+    const msg = document.createElement('div');
+    msg.style.cssText = 'color:#555;font-size:13px;padding:24px;text-align:center;';
+    msg.textContent = 'Could not load notes.';
+    list.appendChild(msg);
+  }
+}
+
+// ── Note type selection ──
+let noteSheetType = 'note';
+
+document.getElementById('note-type-note').addEventListener('click', () => {
+  noteSheetType = 'note';
+  document.getElementById('note-type-note').classList.add('selected');
+  document.getElementById('note-type-task').classList.remove('selected');
+});
+document.getElementById('note-type-task').addEventListener('click', () => {
+  noteSheetType = 'task';
+  document.getElementById('note-type-task').classList.add('selected');
+  document.getElementById('note-type-note').classList.remove('selected');
+});
+
+// ── Note add sheet ──
+let noteSheetCatId = null;
+
+function openNoteSheet(catId, catName) {
+  noteSheetCatId = catId;
+  noteSheetType  = 'note';
+  document.getElementById('note-sheet-heading').textContent = catName.toUpperCase();
+  document.getElementById('note-sheet-title').value = '';
+  document.getElementById('note-sheet-text').value  = '';
+  document.getElementById('note-type-note').classList.add('selected');
+  document.getElementById('note-type-task').classList.remove('selected');
+  document.getElementById('note-sheet-overlay').classList.add('open');
+  setTimeout(() => document.getElementById('note-sheet-title').focus(), 50);
+}
+
+function closeNoteSheet() {
+  document.getElementById('note-sheet-overlay').classList.remove('open');
+  noteSheetCatId = null;
+}
+
+function saveNoteSheet() {
+  const title = sanitize(document.getElementById('note-sheet-title').value, 100);
+  const text  = sanitize(document.getElementById('note-sheet-text').value, 5000);
+  if (!title && !text) return;
+  const notes = getCatNotes(noteSheetCatId);
+  notes.push({ id: uid(), title: title || '(untitled)', text, type: noteSheetType, timestamp: Date.now() });
+  setCatNotes(noteSheetCatId, notes);
+  openCatId = noteSheetCatId;
+  closeNoteSheet();
+  renderNotes();
+}
+
+guardBtn(document.getElementById('note-sheet-save'), saveNoteSheet);
+document.getElementById('note-sheet-cancel').addEventListener('click', closeNoteSheet);
+document.getElementById('note-sheet-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('note-sheet-overlay')) closeNoteSheet();
+});
+
+// ── Subnote add sheet ──
+let subnoteTargetNoteId = null;
+
+function openSubnoteSheet(noteId) {
+  subnoteTargetNoteId = noteId;
+  document.getElementById('subnote-sheet-text').value = '';
+  document.getElementById('subnote-sheet-overlay').classList.add('open');
+  setTimeout(() => document.getElementById('subnote-sheet-text').focus(), 50);
+}
+
+function closeSubnoteSheet() {
+  document.getElementById('subnote-sheet-overlay').classList.remove('open');
+  subnoteTargetNoteId = null;
+}
+
+function saveSubnoteSheet() {
+  const text = sanitize(document.getElementById('subnote-sheet-text').value, 1000);
+  if (!text) return;
+  const targetId = subnoteTargetNoteId;
+  const subs = getSubNotes(targetId);
+  subs.push({ id: uid(), text });
+  setSubNotes(targetId, subs);
+  closeSubnoteSheet();
+  renderNotes();
+  if (viewNoteId === targetId) refreshNoteViewSubnotes();
+}
+
+guardBtn(document.getElementById('subnote-sheet-save'), saveSubnoteSheet);
+document.getElementById('subnote-sheet-cancel').addEventListener('click', closeSubnoteSheet);
+document.getElementById('subnote-sheet-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('subnote-sheet-overlay')) closeSubnoteSheet();
+});
+
+// ── Note view modal ──
+let viewCatId      = null;
+let viewNoteIndex  = null;
+let viewNoteId     = null;
+let noteViewEditing = false;
+
+function openNoteView(note, catId, index) {
+  viewCatId     = catId;
+  viewNoteIndex = index;
+  viewNoteId    = note.id;
+  noteViewEditing = false;
+  renderNoteViewContent(note);
+  refreshNoteViewSubnotes(note);
+  document.getElementById('note-view-overlay').classList.add('open');
+}
+
+function renderNoteViewContent(note) {
+  let resolvedNote = note;
+  if (!resolvedNote) {
+    resolvedNote = getCatNotes(viewCatId)[viewNoteIndex];
+  }
+  if (!resolvedNote) return;
+
+  const titleSpan  = document.getElementById('note-view-title');
+  const titleInput = document.getElementById('note-view-title-input');
+  const textDiv    = document.getElementById('note-view-text');
+  const textInput  = document.getElementById('note-view-text-input');
+  const editBtn    = document.getElementById('note-view-edit-btn');
+
+  if (noteViewEditing) {
+    titleSpan.style.display  = 'none';
+    titleInput.style.display = '';
+    titleInput.value         = typeof resolvedNote.title === 'string' ? resolvedNote.title : '';
+    textDiv.style.display    = 'none';
+    textInput.style.display  = '';
+    textInput.value          = typeof resolvedNote.text === 'string' ? resolvedNote.text : '';
+    editBtn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16"><polyline points="4,12 9,17 20,7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+    editBtn.title = 'Save';
+  } else {
+    titleSpan.style.display  = '';
+    titleInput.style.display = 'none';
+    titleSpan.textContent    = typeof resolvedNote.title === 'string' ? resolvedNote.title : '(untitled)';
+    textDiv.style.display    = '';
+    textInput.style.display  = 'none';
+    textDiv.textContent      = typeof resolvedNote.text === 'string' ? resolvedNote.text : '';
+    editBtn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 20h4L18 10l-4-4L4 16v4z" stroke="currentColor" stroke-width="2" fill="none"/></svg>';
+    editBtn.title = 'Edit';
+  }
+}
+
+function refreshNoteViewSubnotes(note) {
+  const nid   = viewNoteId;
+  const subEl = document.getElementById('note-view-subnotes');
+  subEl.innerHTML = '';
+  let resolvedNote = note;
+  if (!resolvedNote) {
+    resolvedNote = getCatNotes(viewCatId)[viewNoteIndex];
+  }
+  if (!resolvedNote || resolvedNote.type !== 'task') return;
+
+  const subs = getSubNotes(nid);
+  subs.forEach((sub, si) => {
+    if (!sub || typeof sub.text !== 'string') return;
+    const row = document.createElement('div');
+    row.className = 'subnote-row';
+
+    const txt = document.createElement('span');
+    txt.className = 'subnote-text';
+    txt.textContent = sub.text;
+
+    const editInp = document.createElement('input');
+    editInp.type = 'text';
+    editInp.value = sub.text;
+    editInp.style.display = 'none';
+    editInp.style.flex = '1';
+    editInp.style.background = '#1a1a1a';
+    editInp.style.border = '1px solid #0066ff';
+    editInp.style.borderRadius = '4px';
+    editInp.style.color = '#fff';
+    editInp.style.fontSize = '14px';
+    editInp.style.padding = '3px 6px';
+    editInp.style.outline = 'none';
+    editInp.style.fontFamily = 'inherit';
+
+    let subEditing = false;
+
+    const pencilBtn = document.createElement('button');
+    pencilBtn.className = 'nv-icon-btn';
+    pencilBtn.style.padding = '2px 4px';
+    pencilBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14"><path d="M4 20h4L18 10l-4-4L4 16v4z" stroke="currentColor" stroke-width="2" fill="none"/></svg>';
+    pencilBtn.addEventListener('click', () => {
+      if (!subEditing) {
+        subEditing = true;
+        txt.style.display = 'none';
+        editInp.style.display = '';
+        editInp.focus();
+        pencilBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14"><polyline points="4,12 9,17 20,7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+      } else {
+        const newText = sanitize(editInp.value, 1000) || sub.text;
+        const updated = getSubNotes(nid);
+        updated[si] = { ...updated[si], text: newText };
+        setSubNotes(nid, updated);
+        refreshNoteViewSubnotes();
+        renderNotes();
+      }
+    });
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'nv-icon-btn';
+    delBtn.style.padding = '2px 4px';
+    delBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14"><line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    delBtn.addEventListener('click', () => {
+      const updated = getSubNotes(nid).filter((_, i) => i !== si);
+      setSubNotes(nid, updated);
+      refreshNoteViewSubnotes();
+      renderNotes();
+    });
+
+    row.appendChild(txt);
+    row.appendChild(editInp);
+    row.appendChild(pencilBtn);
+    row.appendChild(delBtn);
+    subEl.appendChild(row);
+  });
+
+  const addBtn = document.createElement('button');
+  addBtn.id = 'note-view-add-sub';
+  addBtn.textContent = '+ Add Sub-note';
+  addBtn.addEventListener('click', () => openSubnoteSheet(nid));
+  subEl.appendChild(addBtn);
+}
+
+function closeNoteView() {
+  document.getElementById('note-view-overlay').classList.remove('open');
+  viewCatId = null; viewNoteIndex = null; viewNoteId = null; noteViewEditing = false;
+}
+
+document.getElementById('note-view-edit-btn').addEventListener('click', () => {
+  if (!noteViewEditing) {
+    noteViewEditing = true;
+    renderNoteViewContent();
+  } else {
+    const notes = getCatNotes(viewCatId);
+    const current = notes[viewNoteIndex];
+    if (!current) { closeNoteView(); return; }
+    const newTitle = sanitize(document.getElementById('note-view-title-input').value, 100);
+    const newText  = sanitize(document.getElementById('note-view-text-input').value, 5000);
+    notes[viewNoteIndex] = {
+      ...current,
+      title: newTitle || current.title,
+      text:  newText
+    };
+    setCatNotes(viewCatId, notes);
+    noteViewEditing = false;
+    renderNoteViewContent();
+    renderNotes();
+  }
+});
+document.getElementById('note-view-delete-btn').addEventListener('click', () => {
+  const notes = getCatNotes(viewCatId);
+  const note  = notes[viewNoteIndex];
+  const label = note && typeof note.title === 'string' ? `"${note.title}"` : 'this note';
+  if (!confirm(`Delete ${label}?`)) return;
+  setCatNotes(viewCatId, notes.filter((_, i) => i !== viewNoteIndex));
+  closeNoteView();
+  renderNotes();
+});
+document.getElementById('note-view-close-btn').addEventListener('click', closeNoteView);
+document.getElementById('note-view-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('note-view-overlay')) closeNoteView();
+});
+
+// ── Category management ──
+function addCategory(name) {
+  name = sanitize(name, 50);
+  if (!name) return;
+  const cats = getCategories();
+  const id = uid();
+  cats.push({ id, name });
+  setCategories(cats);
+  openCatId = id;
+  renderNotes();
+}
+
+guardBtn(document.getElementById('notes-new-cat-btn'), () => {
+  const inp = document.getElementById('notes-new-cat-input');
+  addCategory(inp.value);
+  inp.value = '';
+});
+
+document.getElementById('notes-new-cat-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { addCategory(e.target.value); e.target.value = ''; }
+});
+
+// ─── SETTINGS ────────────────────────────────────────────────────────────────
+
+document.getElementById('reset-btn').addEventListener('click', () => {
+  if (confirm('Are you sure? All data will be deleted.')) {
+    localStorage.clear();
+    location.reload();
+  }
+});
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+
+renderRutin();
+
+</script>
+</body>
+</html>

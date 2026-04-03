@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>ZERO Icon Generator</title>
+  <style>
+    body { background: #0a0a0a; color: #e8e8e8; font-family: -apple-system, sans-serif; padding: 40px; text-align: center; }
+    h2 { font-size: 22px; margin-bottom: 8px; }
+    p { color: #666; margin-bottom: 32px; font-size: 14px; }
+    button { padding: 12px 24px; margin: 8px; background: #44aaff; border: none; border-radius: 6px; color: #000; font-weight: 700; font-size: 14px; cursor: pointer; }
+    canvas { display: none; }
+  </style>
+</head>
+<body>
+  <h2>ZERO Icon Generator</h2>
+  <p>Open this file in Chrome/Safari, then click to download each icon.<br>Place downloaded files in the <code>icons/</code> folder.</p>
+  <canvas id="c"></canvas>
+  <div>
+    <button onclick="gen(192, 'icon-192')">Download icon-192.png</button>
+    <button onclick="gen(512, 'icon-512')">Download icon-512.png</button>
+    <button onclick="gen(180, 'icon-180')">Download icon-180.png (Apple Touch)</button>
+  </div>
+  <script>
+    function gen(size, name) {
+      const canvas = document.getElementById('c');
+      canvas.width = canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      // Background
+      const radius = size * 0.222;
+      ctx.fillStyle = '#0a0a0a';
+      ctx.beginPath();
+      ctx.moveTo(radius, 0);
+      ctx.lineTo(size - radius, 0);
+      ctx.quadraticCurveTo(size, 0, size, radius);
+      ctx.lineTo(size, size - radius);
+      ctx.quadraticCurveTo(size, size, size - radius, size);
+      ctx.lineTo(radius, size);
+      ctx.quadraticCurveTo(0, size, 0, size - radius);
+      ctx.lineTo(0, radius);
+      ctx.quadraticCurveTo(0, 0, radius, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Letter Z
+      ctx.fillStyle = '#44aaff';
+      ctx.font = `700 ${Math.round(size * 0.58)}px -apple-system, BlinkMacSystemFont, Helvetica Neue, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Z', size / 2, size / 2 + size * 0.02);
+
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = name + '.png';
+      a.click();
+    }
+  </script>
+</body>
+</html>
