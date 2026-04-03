@@ -47,7 +47,8 @@
     flex: 1;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    padding: 0 16px 16px;
+    padding: 12px 16px 16px;
+    will-change: transform;
   }
 
   /* Fixed bottom input bar (Routine, Notes) */
@@ -491,7 +492,6 @@
     font-size: 14px;
     color: #666;
     margin-bottom: 24px;
-    margin-top: -12px;
   }
   #daily-score-btns {
     display: flex;
@@ -2500,6 +2500,9 @@ document.getElementById('reset-btn').addEventListener('click', () => {
 
 renderRutin();
 
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/zero/sw.js').catch(() => {});
+}
 </script>
 </body>
 </html>
