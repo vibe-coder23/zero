@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Zero2</title>
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" type="image/svg+xml" href="icons/logo.svg">
@@ -16,6 +16,7 @@
     min-height: 100vh;
     display: flex;
     justify-content: center;
+    padding-bottom: env(safe-area-inset-bottom);
   }
   #app {
     width: 100%;
@@ -53,6 +54,7 @@
     border-top: 1px solid #222;
     display: flex;
     z-index: 100;
+    padding-bottom: env(safe-area-inset-bottom);
   }
   .nav-btn {
     flex: 1;
