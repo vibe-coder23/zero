@@ -1147,8 +1147,7 @@
   }
 
   /* SETTINGS */
-  #reset-btn {
-    background: #cc3333;
+  .settings-btn {
     border: none;
     border-radius: 12px;
     color: #fff;
@@ -1160,6 +1159,11 @@
     margin-top: 12px;
     transition: background 0.15s;
   }
+  #export-btn { background: #1a7a3a; }
+  #export-btn:hover { background: #155f2d; }
+  #import-btn { background: #0066ff; }
+  #import-btn:hover { background: #0055dd; }
+  #reset-btn { background: #cc3333; }
   #reset-btn:hover { background: #aa1111; }
 
   /* Scrollbar */
@@ -1241,7 +1245,10 @@
   <div class="screen" id="screen-ayarlar">
     <h1>SETTINGS</h1>
     <div class="screen-body">
-      <button id="reset-btn">Reset All Data</button>
+      <button id="export-btn" class="settings-btn">Export Data</button>
+      <button id="import-btn" class="settings-btn">Import Data</button>
+      <input type="file" id="import-file-input" accept=".json" style="display:none">
+      <button id="reset-btn" class="settings-btn">Reset All Data</button>
     </div>
   </div>
 
@@ -2488,6 +2495,49 @@ document.getElementById('notes-new-cat-input').addEventListener('keydown', e => 
 });
 
 // ─── SETTINGS ────────────────────────────────────────────────────────────────
+
+const EXPORT_PREFIXES = ['routine_', 'checks_', 'week_', 'year_', 'crisis_', 'desire_', 'depression_', 'daily_', 'notes_', 'z_'];
+
+document.getElementById('export-btn').addEventListener('click', () => {
+  const data = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (EXPORT_PREFIXES.some(p => key.startsWith(p))) {
+      data[key] = localStorage.getItem(key);
+    }
+  }
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const date = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = `zero-backup-${date}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById('import-btn').addEventListener('click', () => {
+  document.getElementById('import-file-input').click();
+});
+
+document.getElementById('import-file-input').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    let data;
+    try { data = JSON.parse(ev.target.result); } catch { alert('Geçersiz dosya.'); return; }
+    if (typeof data !== 'object' || data === null || Array.isArray(data)) { alert('Geçersiz ZERO backup.'); return; }
+    const keys = Object.keys(data);
+    const valid = keys.length > 0 && keys.every(k => EXPORT_PREFIXES.some(p => k.startsWith(p)));
+    if (!valid) { alert('Geçersiz ZERO backup.'); return; }
+    if (!confirm('Mevcut verinin üzerine yazılacak. Devam?')) return;
+    keys.forEach(k => { try { localStorage.setItem(k, data[k]); } catch {} });
+    location.reload();
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
 
 document.getElementById('reset-btn').addEventListener('click', () => {
   if (confirm('Are you sure? All data will be deleted.')) {
